@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<!-- saved from url=(0135)file:///C:/Users/ALESSA~1/AppData/Local/Temp/MicrosoftEdgeDownloads/3bd82e5d-f91e-4599-bc8b-16267cc44c12/gemini-code-1795813245824.html -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo Modelo DIA &amp; Triângulo de Sierpinski — CAEd 2026 (PROFMAT/UFMT)</title>
+    <style>
+        :root {
+            --bg-dark: #060a13;
+            --panel-bg: rgba(15, 23, 42, 0.94);
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --color-d: #f87171; /* Defasagem */
+            --color-i: #facc15; /* Intermediário */
+            --color-a: #4ade80; /* Adequado */
+            --accent: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 18px;
+            overflow-x: hidden;
+        }
+
+        /* Cabeçalho / HUD do Jogo */
+        header {
+            width: 100%;
+            max-width: 1280px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            z-index: 10;
+        }
+
+        .title-block h1 {
+            font-size: 1.15rem;
+            color: var(--accent);
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .title-block p {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .hud-metrics {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .metric-box {
+            background: #090d16;
+            border: 1px solid #1e293b;
+            padding: 6px 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-box span.lbl {
+            display: block;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-box span.val {
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+
+        /* Palco Central: Triângulo de Sierpinski + 3 Gráficos nos Vértices */
+        .arena-stage {
+            position: relative;
+            width: 100%;
+            max-width: 1280px;
+            height: 690px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 8px 0;
+        }
+
+        #sierpinski-svg {
+            width: 640px;
+            height: 575px;
+            z-index: 1;
+            transform: translateY(35px);
+            filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.2));
+        }
+
+        .triangulo-fractal {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: pulsarFractal 3.4s ease-in-out infinite alternate;
+            transition: fill 0.8s ease;
+        }
+
+        @keyframes pulsarFractal {
+            0% {
+                transform: scale(0.84) rotate(0deg);
+                opacity: 0.65;
+            }
+            100% {
+                transform: scale(1.04) rotate(12deg);
+                opacity: 0.98;
+            }
+        }
+
+        /* Cartões dos 3 Vértices */
+        .vertex-card {
+            position: absolute;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 10px 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 5;
+            transition: border-color 0.3s, transform 0.3s;
+            cursor: pointer;
+        }
+
+        .vertex-card:hover {
+            border-color: var(--accent);
+        }
+
+        .vertex-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .vertex-header h3 {
+            font-size: 0.84rem;
+            color: var(--accent);
+        }
+
+        .vertex-header span {
+            font-size: 0.7rem;
+            background: #0f172a;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-muted);
+            border: 1px solid #334155;
+        }
+
+        .vertex-sub {
+            font-size: 0.71rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        /* Coordenadas nos 3 Vértices do Triângulo */
+        .vertex-top {
+            top: 0px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 390px;
+        }
+
+        .vertex-bottom-left {
+            bottom: 4px;
+            left: 10px;
+            width: 380px;
+        }
+
+        .vertex-bottom-right {
+            bottom: 4px;
+            right: 10px;
+            width: 395px;
+        }
+
+        /* Animações SVG dos Gráficos */
+        .curve-anim {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            stroke-dasharray: 650;
+            stroke-dashoffset: 650;
+            animation: drawCurve 1.8s ease forwards;
+        }
+
+        @keyframes drawCurve {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .bar-anim {
+            transition: y 0.7s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        height 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Painel de Decisões do Jogo */
+        .game-footer {
+            width: 100%;
+            max-width: 1280px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .narrative-bar {
+            background: #0f172a;
+            border-left: 4px solid var(--accent);
+            padding: 9px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .actions-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: var(--text-main);
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s, background 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            background: #1e293b;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .action-btn strong {
+            font-size: 0.88rem;
+            color: #f8fafc;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .action-btn small {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .action-tag {
+            font-family: monospace;
+            font-size: 0.74rem;
+            background: #060a13;
+            color: var(--accent);
+            padding: 3px 7px;
+            border-radius: 4px;
+            align-self: flex-start;
+        }
+
+        /* Modal de Fim de Jogo ou Zoom */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 10, 19, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: #0f172a;
+            border: 2px solid var(--accent);
+            border-radius: 16px;
+            max-width: 640px;
+            width: 100%;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .modal-box h2 {
+            margin-bottom: 10px;
+            font-size: 1.35rem;
+            color: var(--accent);
+        }
+
+        .modal-box p {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #060a13;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1120px) {
+            .arena-stage {
+                height: auto;
+                flex-direction: column;
+                gap: 14px;
+            }
+            .vertex-card {
+                position: static;
+                transform: none !important;
+                width: 100%;
+                max-width: 460px;
+            }
+            #sierpinski-svg {
+                width: 90vw;
+                height: auto;
+                transform: none;
+            }
+            .actions-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HUD Superior -->
+    <header>
+        <div class="title-block">
+            <h1>Jogo Modelo DIA &amp; Triângulo de Sierpinski (CAEd 2026)</h1>
+            <p>E.E. Coronel Rafael de Siqueira (N = 41 alunos, 9º Ano) — Meta: Atingir ≥ 50% no nível Adequado em 6 ciclos</p>
+        </div>
+        <div class="hud-metrics">
+            <div class="metric-box">
+                <span class="lbl">Ciclo Letivo (t)</span>
+                <span class="val" id="hud-cycle" style="color: var(--accent);">6 / 6</span>
+            </div>
+            <div class="metric-box">
+                <span class="lbl">Parâmetros Markov</span>
+                <span class="val" id="hud-params">α:46% β:45% γ:5%</span>
+            </div>
+            <div class="metric-box">
+                <span class="lbl">Turma Atual (D / I / A)</span>
+                <span class="val" id="hud-counts">3 / 7 / 31</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Palco Principal com Triângulo de Sierpinski e Gráficos nos 3 Vértices -->
+    <div class="arena-stage">
+
+        <!-- ===================================================================== -->
+        <!-- VÉRTICE SUPERIOR: GRÁFICO DA PÁGINA 4 (EVOLUÇÃO TEMPORAL MODELO DIA)  -->
+        <!-- ===================================================================== -->
+        <div class="vertex-card vertex-top" onclick="zoomChart('svg-p4', 'Figura 1 (Pág. 4): Evolução Temporal dos Estudantes — Modelo DIA')">
+            <div class="vertex-header">
+                <h3>Vértice Superior: Evolução Modelo DIA</h3>
+                <span>Gráfico Pág. 4</span>
+            </div>
+            <div class="vertex-sub">Projeção de 20 ciclos: X(t+1) = M · X(t) com os parâmetros atuais</div>
+
+            <svg id="svg-p4" viewBox="0 0 360 175" xmlns="http://www.w3.org/2000/svg">
+                <!-- Eixos -->
+                <line x1="36" y1="14" x2="36" y2="142" stroke="#475569" stroke-width="1.2"></line>
+                <line x1="36" y1="142" x2="345" y2="142" stroke="#475569" stroke-width="1.2"></line>
+                <line x1="36" y1="100" x2="345" y2="100" stroke="#1e293b" stroke-dasharray="3 3"></line>
+                <line x1="36" y1="58" x2="345" y2="58" stroke="#1e293b" stroke-dasharray="3 3"></line>
+                <line x1="36" y1="16" x2="345" y2="16" stroke="#1e293b" stroke-dasharray="3 3"></line>
+
+                <text x="31" y="145" text-anchor="end" fill="#94a3b8" font-size="8.5">0%</text>
+                <text x="31" y="103" text-anchor="end" fill="#94a3b8" font-size="8.5">33%</text>
+                <text x="31" y="61" text-anchor="end" fill="#94a3b8" font-size="8.5">66%</text>
+                <text x="31" y="19" text-anchor="end" fill="#94a3b8" font-size="8.5">100%</text>
+
+                <text x="36" y="154" text-anchor="middle" fill="#94a3b8" font-size="8.5">t=0</text>
+                <text x="113" y="154" text-anchor="middle" fill="#94a3b8" font-size="8.5">5</text>
+                <text x="190" y="154" text-anchor="middle" fill="#94a3b8" font-size="8.5">10</text>
+                <text x="267" y="154" text-anchor="middle" fill="#94a3b8" font-size="8.5">15</text>
+                <text x="340" y="154" text-anchor="middle" fill="#94a3b8" font-size="8.5">20</text>
+
+                <!-- Curvas D(t), I(t) e A(t) -->
+                <path id="curve-d" class="curve-anim" stroke="#f87171" d="M 36 132.8 L 51.3 135.9 L 66.6 138.0 L 81.9 139.3 L 97.2 140.2 L 112.5 140.8 L 127.8 141.2 L 143.1 141.5 L 158.4 141.6 L 173.7 141.8 L 189.0 141.8 L 204.3 141.9 L 219.6 141.9 L 234.9 141.9 L 250.2 142.0 L 265.5 142.0 L 280.8 142.0 L 296.1 142.0 L 311.4 142.0 L 326.7 142.0 L 342.0 142.0" style=""></path>
+                <path id="curve-i" class="curve-anim" stroke="#facc15" d="M 36 120.5 L 51.3 127.0 L 66.6 131.7 L 81.9 135.0 L 97.2 137.3 L 112.5 138.8 L 127.8 139.8 L 143.1 140.6 L 158.4 141.0 L 173.7 141.3 L 189.0 141.6 L 204.3 141.7 L 219.6 141.8 L 234.9 141.9 L 250.2 141.9 L 265.5 141.9 L 280.8 142.0 L 296.1 142.0 L 311.4 142.0 L 326.7 142.0 L 342.0 142.0" style=""></path>
+                <path id="curve-a" class="curve-anim" stroke="#4ade80" d="M 36 46.7 L 51.3 37.1 L 66.6 30.3 L 81.9 25.7 L 97.2 22.5 L 112.5 20.4 L 127.8 19.0 L 143.1 18.0 L 158.4 17.3 L 173.7 16.9 L 189.0 16.6 L 204.3 16.4 L 219.6 16.3 L 234.9 16.2 L 250.2 16.1 L 265.5 16.1 L 280.8 16.1 L 296.1 16.0 L 311.4 16.0 L 326.7 16.0 L 342.0 16.0" style=""></path>
+
+                <!-- Marcador do Ciclo Atual do Jogo -->
+                <line id="cycle-marker" x1="127.8" y1="14" x2="127.8" y2="142" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 2"></line>
+
+                <!-- Legenda -->
+                <g transform="translate(50, 168)">
+                    <circle cx="0" cy="-3" r="3.5" fill="#f87171"></circle>
+                    <text x="7" y="0" fill="#cbd5e1" font-size="8.5">D(t) Defasagem</text>
+                    <circle cx="95" cy="-3" r="3.5" fill="#facc15"></circle>
+                    <text x="102" y="0" fill="#cbd5e1" font-size="8.5">I(t) Intermediário</text>
+                    <circle cx="195" cy="-3" r="3.5" fill="#4ade80"></circle>
+                    <text x="202" y="0" fill="#cbd5e1" font-size="8.5">A(t) Adequado</text>
+                </g>
+            </svg>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- CENTRO: TRIÂNGULO DE SIERPINSKI ANIMADO EM SVG                        -->
+        <!-- ===================================================================== -->
+        <svg id="sierpinski-svg" viewBox="0 0 600 540" xmlns="http://www.w3.org/2000/svg"><polygon points="300,28 292.03125,41.80227987281449 307.96875,41.80227987281449" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.98s;"></polygon><polygon points="292.03125,41.80227987281449 284.0625,55.604559745628976 300,55.604559745628976" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.926s;"></polygon><polygon points="307.96875,41.80227987281449 300,55.604559745628976 315.9375,55.604559745628976" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.926s;"></polygon><polygon points="284.0625,55.604559745628976 276.09375,69.40683961844347 292.03125,69.40683961844347" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.872s;"></polygon><polygon points="276.09375,69.40683961844347 268.125,83.20911949125797 284.0625,83.20911949125797" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.82s;"></polygon><polygon points="292.03125,69.40683961844347 284.0625,83.20911949125797 300,83.20911949125797" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.815s;"></polygon><polygon points="315.9375,55.604559745628976 307.96875,69.40683961844347 323.90625,69.40683961844347" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.872s;"></polygon><polygon points="307.96875,69.40683961844347 300,83.20911949125797 315.9375,83.20911949125797" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.815s;"></polygon><polygon points="323.90625,69.40683961844347 315.9375,83.20911949125797 331.875,83.20911949125797" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.82s;"></polygon><polygon points="268.125,83.20911949125795 260.15625,97.01139936407245 276.09375,97.01139936407245" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.77s;"></polygon><polygon points="260.15625,97.01139936407245 252.1875,110.81367923688694 268.125,110.81367923688694" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.722s;"></polygon><polygon points="276.09375,97.01139936407245 268.125,110.81367923688694 284.0625,110.81367923688694" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.711s;"></polygon><polygon points="252.1875,110.81367923688693 244.21875,124.61595910970142 260.15625,124.61595910970142" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.677s;"></polygon><polygon points="244.21875,124.61595910970142 236.25,138.4182389825159 252.1875,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.634s;"></polygon><polygon points="260.15625,124.61595910970142 252.1875,138.4182389825159 268.125,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.615s;"></polygon><polygon points="284.0625,110.81367923688693 276.09375,124.61595910970142 292.03125,124.61595910970142" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.652s;"></polygon><polygon points="276.09375,124.61595910970142 268.125,138.4182389825159 284.0625,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.602s;"></polygon><polygon points="292.03125,124.61595910970142 284.0625,138.4182389825159 300,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.595s;"></polygon><polygon points="331.875,83.20911949125795 323.90625,97.01139936407245 339.84375,97.01139936407245" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.77s;"></polygon><polygon points="323.90625,97.01139936407245 315.9375,110.81367923688694 331.875,110.81367923688694" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.711s;"></polygon><polygon points="339.84375,97.01139936407245 331.875,110.81367923688694 347.8125,110.81367923688694" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.722s;"></polygon><polygon points="315.9375,110.81367923688693 307.96875,124.61595910970142 323.90625,124.61595910970142" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.652s;"></polygon><polygon points="307.96875,124.61595910970142 300,138.4182389825159 315.9375,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.595s;"></polygon><polygon points="323.90625,124.61595910970142 315.9375,138.4182389825159 331.875,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.602s;"></polygon><polygon points="347.8125,110.81367923688693 339.84375,124.61595910970142 355.78125,124.61595910970142" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.677s;"></polygon><polygon points="339.84375,124.61595910970142 331.875,138.4182389825159 347.8125,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.615s;"></polygon><polygon points="355.78125,124.61595910970142 347.8125,138.4182389825159 363.75,138.4182389825159" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.634s;"></polygon><polygon points="236.25,138.4182389825159 228.28125,152.2205188553304 244.21875,152.2205188553304" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.596s;"></polygon><polygon points="228.28125,152.2205188553304 220.3125,166.0227987281449 236.25,166.0227987281449" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.562s;"></polygon><polygon points="244.21875,152.2205188553304 236.25,166.0227987281449 252.1875,166.0227987281449" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.533s;"></polygon><polygon points="220.3125,166.0227987281449 212.34375,179.8250786009594 228.28125,179.8250786009594" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.534s;"></polygon><polygon points="212.34375,179.8250786009594 204.375,193.62735847377388 220.3125,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.512s;"></polygon><polygon points="228.28125,179.8250786009594 220.3125,193.62735847377388 236.25,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.471s;"></polygon><polygon points="252.1875,166.0227987281449 244.21875,179.8250786009594 260.15625,179.8250786009594" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.469s;"></polygon><polygon points="244.21875,179.8250786009594 236.25,193.62735847377388 252.1875,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.435s;"></polygon><polygon points="260.15625,179.8250786009594 252.1875,193.62735847377388 268.125,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.406s;"></polygon><polygon points="204.375,193.62735847377385 196.40625,207.42963834658835 212.34375,207.42963834658835" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.497s;"></polygon><polygon points="196.40625,207.42963834658835 188.4375,221.23191821940284 204.375,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.491s;"></polygon><polygon points="212.34375,207.42963834658835 204.375,221.23191821940284 220.3125,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.438s;"></polygon><polygon points="188.4375,221.23191821940284 180.46875,235.03419809221734 196.40625,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.492s;"></polygon><polygon points="180.46875,235.03419809221734 172.5,248.83647796503183 188.4375,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.502s;"></polygon><polygon points="196.40625,235.03419809221734 188.4375,248.83647796503183 204.375,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.441s;"></polygon><polygon points="220.3125,221.23191821940284 212.34375,235.03419809221734 228.28125,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.38s;"></polygon><polygon points="212.34375,235.03419809221734 204.375,248.83647796503183 220.3125,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.382s;"></polygon><polygon points="228.28125,235.03419809221734 220.3125,248.83647796503183 236.25,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.325s;"></polygon><polygon points="268.125,193.62735847377385 260.15625,207.42963834658835 276.09375,207.42963834658835" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.343s;"></polygon><polygon points="260.15625,207.42963834658835 252.1875,221.23191821940284 268.125,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.307s;"></polygon><polygon points="276.09375,207.42963834658835 268.125,221.23191821940284 284.0625,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.28s;"></polygon><polygon points="252.1875,221.23191821940284 244.21875,235.03419809221734 260.15625,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.282s;"></polygon><polygon points="244.21875,235.03419809221734 236.25,248.83647796503183 252.1875,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.27s;"></polygon><polygon points="260.15625,235.03419809221734 252.1875,248.83647796503183 268.125,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.22s;"></polygon><polygon points="284.0625,221.23191821940284 276.09375,235.03419809221734 292.03125,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.217s;"></polygon><polygon points="276.09375,235.03419809221734 268.125,248.83647796503183 284.0625,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.18s;"></polygon><polygon points="292.03125,235.03419809221734 284.0625,248.83647796503183 300,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.156s;"></polygon><polygon points="363.75,138.4182389825159 355.78125,152.2205188553304 371.71875,152.2205188553304" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.596s;"></polygon><polygon points="355.78125,152.2205188553304 347.8125,166.0227987281449 363.75,166.0227987281449" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.533s;"></polygon><polygon points="371.71875,152.2205188553304 363.75,166.0227987281449 379.6875,166.0227987281449" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.562s;"></polygon><polygon points="347.8125,166.0227987281449 339.84375,179.8250786009594 355.78125,179.8250786009594" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.469s;"></polygon><polygon points="339.84375,179.8250786009594 331.875,193.62735847377388 347.8125,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.406s;"></polygon><polygon points="355.78125,179.8250786009594 347.8125,193.62735847377388 363.75,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.435s;"></polygon><polygon points="379.6875,166.0227987281449 371.71875,179.8250786009594 387.65625,179.8250786009594" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.534s;"></polygon><polygon points="371.71875,179.8250786009594 363.75,193.62735847377388 379.6875,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.471s;"></polygon><polygon points="387.65625,179.8250786009594 379.6875,193.62735847377388 395.625,193.62735847377388" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.512s;"></polygon><polygon points="331.875,193.62735847377385 323.90625,207.42963834658835 339.84375,207.42963834658835" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.343s;"></polygon><polygon points="323.90625,207.42963834658835 315.9375,221.23191821940284 331.875,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.28s;"></polygon><polygon points="339.84375,207.42963834658835 331.875,221.23191821940284 347.8125,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.307s;"></polygon><polygon points="315.9375,221.23191821940284 307.96875,235.03419809221734 323.90625,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.217s;"></polygon><polygon points="307.96875,235.03419809221734 300,248.83647796503183 315.9375,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.156s;"></polygon><polygon points="323.90625,235.03419809221734 315.9375,248.83647796503183 331.875,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.18s;"></polygon><polygon points="347.8125,221.23191821940284 339.84375,235.03419809221734 355.78125,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.282s;"></polygon><polygon points="339.84375,235.03419809221734 331.875,248.83647796503183 347.8125,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.22s;"></polygon><polygon points="355.78125,235.03419809221734 347.8125,248.83647796503183 363.75,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.27s;"></polygon><polygon points="395.625,193.62735847377385 387.65625,207.42963834658835 403.59375,207.42963834658835" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.497s;"></polygon><polygon points="387.65625,207.42963834658835 379.6875,221.23191821940284 395.625,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.438s;"></polygon><polygon points="403.59375,207.42963834658835 395.625,221.23191821940284 411.5625,221.23191821940284" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.491s;"></polygon><polygon points="379.6875,221.23191821940284 371.71875,235.03419809221734 387.65625,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.38s;"></polygon><polygon points="371.71875,235.03419809221734 363.75,248.83647796503183 379.6875,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.325s;"></polygon><polygon points="387.65625,235.03419809221734 379.6875,248.83647796503183 395.625,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.382s;"></polygon><polygon points="411.5625,221.23191821940284 403.59375,235.03419809221734 419.53125,235.03419809221734" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.492s;"></polygon><polygon points="403.59375,235.03419809221734 395.625,248.83647796503183 411.5625,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.441s;"></polygon><polygon points="419.53125,235.03419809221734 411.5625,248.83647796503183 427.5,248.83647796503183" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.502s;"></polygon><polygon points="172.5,248.83647796503183 164.53125,262.6387578378463 180.46875,262.6387578378463" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.519s;"></polygon><polygon points="164.53125,262.6387578378463 156.5625,276.4410377106608 172.5,276.4410377106608" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.543s;"></polygon><polygon points="180.46875,262.6387578378463 172.5,276.4410377106608 188.4375,276.4410377106608" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.48s;"></polygon><polygon points="156.5625,276.4410377106608 148.59375,290.2433175834753 164.53125,290.2433175834753" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.574s;"></polygon><polygon points="148.59375,290.2433175834753 140.625,304.0455974562898 156.5625,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.609s;"></polygon><polygon points="164.53125,290.2433175834753 156.5625,304.0455974562898 172.5,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.546s;"></polygon><polygon points="188.4375,276.4410377106608 180.46875,290.2433175834753 196.40625,290.2433175834753" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.446s;"></polygon><polygon points="180.46875,290.2433175834753 172.5,304.0455974562898 188.4375,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.483s;"></polygon><polygon points="196.40625,290.2433175834753 188.4375,304.0455974562898 204.375,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.42s;"></polygon><polygon points="140.625,304.0455974562898 132.65625,317.8478773291043 148.59375,317.8478773291043" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.649s;"></polygon><polygon points="132.65625,317.8478773291043 124.6875,331.6501572019188 140.625,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.693s;"></polygon><polygon points="148.59375,317.8478773291043 140.625,331.6501572019188 156.5625,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.632s;"></polygon><polygon points="124.6875,331.6501572019188 116.71875,345.45243707473327 132.65625,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.739s;"></polygon><polygon points="116.71875,345.45243707473327 108.75,359.25471694754776 124.6875,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.788s;"></polygon><polygon points="132.65625,345.45243707473327 124.6875,359.25471694754776 140.625,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.729s;"></polygon><polygon points="156.5625,331.6501572019188 148.59375,345.45243707473327 164.53125,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.62s;"></polygon><polygon points="148.59375,345.45243707473327 140.625,359.25471694754776 156.5625,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.671s;"></polygon><polygon points="164.53125,345.45243707473327 156.5625,359.25471694754776 172.5,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.614s;"></polygon><polygon points="204.375,304.0455974562898 196.40625,317.8478773291043 212.34375,317.8478773291043" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.402s;"></polygon><polygon points="196.40625,317.8478773291043 188.4375,331.6501572019188 204.375,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.451s;"></polygon><polygon points="212.34375,317.8478773291043 204.375,331.6501572019188 220.3125,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.394s;"></polygon><polygon points="188.4375,331.6501572019188 180.46875,345.45243707473327 196.40625,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.504s;"></polygon><polygon points="180.46875,345.45243707473327 172.5,359.25471694754776 188.4375,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.559s;"></polygon><polygon points="196.40625,345.45243707473327 188.4375,359.25471694754776 204.375,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.505s;"></polygon><polygon points="220.3125,331.6501572019188 212.34375,345.45243707473327 228.28125,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.396s;"></polygon><polygon points="212.34375,345.45243707473327 204.375,359.25471694754776 220.3125,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.455s;"></polygon><polygon points="228.28125,345.45243707473327 220.3125,359.25471694754776 236.25,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.408s;"></polygon><polygon points="108.75,359.25471694754776 100.78125,373.05699682036226 116.71875,373.05699682036226" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.839s;"></polygon><polygon points="100.78125,373.05699682036226 92.8125,386.85927669317675 108.75,386.85927669317675" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.892s;"></polygon><polygon points="116.71875,373.05699682036226 108.75,386.85927669317675 124.6875,386.85927669317675" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.835s;"></polygon><polygon points="92.8125,386.85927669317675 84.84375,400.66155656599125 100.78125,400.66155656599125" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.945s;"></polygon><polygon points="84.84375,400.66155656599125 76.875,414.46383643880574 92.8125,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.001s;"></polygon><polygon points="100.78125,400.66155656599125 92.8125,414.46383643880574 108.75,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.946s;"></polygon><polygon points="124.6875,386.85927669317675 116.71875,400.66155656599125 132.65625,400.66155656599125" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.836s;"></polygon><polygon points="116.71875,400.66155656599125 108.75,414.46383643880574 124.6875,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.893s;"></polygon><polygon points="132.65625,400.66155656599125 124.6875,414.46383643880574 140.625,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.842s;"></polygon><polygon points="76.875,414.46383643880574 68.90625,428.26611631162024 84.84375,428.26611631162024" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.057s;"></polygon><polygon points="68.90625,428.26611631162024 60.9375,442.06839618443473 76.875,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.113s;"></polygon><polygon points="84.84375,428.26611631162024 76.875,442.06839618443473 92.8125,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.061s;"></polygon><polygon points="60.9375,442.06839618443473 52.96875,455.8706760572492 68.90625,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.171s;"></polygon><polygon points="52.96875,455.8706760572492 45,469.6729559300637 60.9375,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.229s;"></polygon><polygon points="68.90625,455.8706760572492 60.9375,469.6729559300637 76.875,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.179s;"></polygon><polygon points="92.8125,442.06839618443473 84.84375,455.8706760572492 100.78125,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.069s;"></polygon><polygon points="84.84375,455.8706760572492 76.875,469.6729559300637 92.8125,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.129s;"></polygon><polygon points="100.78125,455.8706760572492 92.8125,469.6729559300637 108.75,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.081s;"></polygon><polygon points="140.625,414.46383643880574 132.65625,428.26611631162024 148.59375,428.26611631162024" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.852s;"></polygon><polygon points="132.65625,428.26611631162024 124.6875,442.06839618443473 140.625,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.913s;"></polygon><polygon points="148.59375,428.26611631162024 140.625,442.06839618443473 156.5625,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.867s;"></polygon><polygon points="124.6875,442.06839618443473 116.71875,455.8706760572492 132.65625,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.974s;"></polygon><polygon points="116.71875,455.8706760572492 108.75,469.6729559300637 124.6875,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 1.035s;"></polygon><polygon points="132.65625,455.8706760572492 124.6875,469.6729559300637 140.625,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.991s;"></polygon><polygon points="156.5625,442.06839618443473 148.59375,455.8706760572492 164.53125,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.887s;"></polygon><polygon points="148.59375,455.8706760572492 140.625,469.6729559300637 156.5625,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.949s;"></polygon><polygon points="164.53125,455.8706760572492 156.5625,469.6729559300637 172.5,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.91s;"></polygon><polygon points="236.25,359.25471694754776 228.28125,373.05699682036226 244.21875,373.05699682036226" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.429s;"></polygon><polygon points="228.28125,373.05699682036226 220.3125,386.85927669317675 236.25,386.85927669317675" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.492s;"></polygon><polygon points="244.21875,373.05699682036226 236.25,386.85927669317675 252.1875,386.85927669317675" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.458s;"></polygon><polygon points="220.3125,386.85927669317675 212.34375,400.66155656599125 228.28125,400.66155656599125" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.556s;"></polygon><polygon points="212.34375,400.66155656599125 204.375,414.46383643880574 220.3125,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.619s;"></polygon><polygon points="228.28125,400.66155656599125 220.3125,414.46383643880574 236.25,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.585s;"></polygon><polygon points="252.1875,386.85927669317675 244.21875,400.66155656599125 260.15625,400.66155656599125" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.494s;"></polygon><polygon points="244.21875,400.66155656599125 236.25,414.46383643880574 252.1875,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.557s;"></polygon><polygon points="260.15625,400.66155656599125 252.1875,414.46383643880574 268.125,414.46383643880574" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.535s;"></polygon><polygon points="204.375,414.46383643880574 196.40625,428.26611631162024 212.34375,428.26611631162024" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.683s;"></polygon><polygon points="196.40625,428.26611631162024 188.4375,442.06839618443473 204.375,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.746s;"></polygon><polygon points="212.34375,428.26611631162024 204.375,442.06839618443473 220.3125,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.713s;"></polygon><polygon points="188.4375,442.06839618443473 180.46875,455.8706760572492 196.40625,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.81s;"></polygon><polygon points="180.46875,455.8706760572492 172.5,469.6729559300637 188.4375,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.874s;"></polygon><polygon points="196.40625,455.8706760572492 188.4375,469.6729559300637 204.375,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.84s;"></polygon><polygon points="220.3125,442.06839618443473 212.34375,455.8706760572492 228.28125,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.747s;"></polygon><polygon points="212.34375,455.8706760572492 204.375,469.6729559300637 220.3125,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.811s;"></polygon><polygon points="228.28125,455.8706760572492 220.3125,469.6729559300637 236.25,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.785s;"></polygon><polygon points="268.125,414.46383643880574 260.15625,428.26611631162024 276.09375,428.26611631162024" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.58s;"></polygon><polygon points="260.15625,428.26611631162024 252.1875,442.06839618443473 268.125,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.641s;"></polygon><polygon points="276.09375,428.26611631162024 268.125,442.06839618443473 284.0625,442.06839618443473" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.628s;"></polygon><polygon points="252.1875,442.06839618443473 244.21875,455.8706760572492 260.15625,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.702s;"></polygon><polygon points="244.21875,455.8706760572492 236.25,469.6729559300637 252.1875,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.764s;"></polygon><polygon points="260.15625,455.8706760572492 252.1875,469.6729559300637 268.125,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.748s;"></polygon><polygon points="284.0625,442.06839618443473 276.09375,455.8706760572492 292.03125,455.8706760572492" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.679s;"></polygon><polygon points="276.09375,455.8706760572492 268.125,469.6729559300637 284.0625,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.737s;"></polygon><polygon points="292.03125,455.8706760572492 284.0625,469.6729559300637 300,469.6729559300637" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.732s;"></polygon><polygon points="427.5,248.83647796503183 419.53125,262.6387578378463 435.46875,262.6387578378463" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.519s;"></polygon><polygon points="419.53125,262.6387578378463 411.5625,276.4410377106608 427.5,276.4410377106608" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.48s;"></polygon><polygon points="435.46875,262.6387578378463 427.5,276.4410377106608 443.4375,276.4410377106608" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.543s;"></polygon><polygon points="411.5625,276.4410377106608 403.59375,290.2433175834753 419.53125,290.2433175834753" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.446s;"></polygon><polygon points="403.59375,290.2433175834753 395.625,304.0455974562898 411.5625,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.42s;"></polygon><polygon points="419.53125,290.2433175834753 411.5625,304.0455974562898 427.5,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.483s;"></polygon><polygon points="443.4375,276.4410377106608 435.46875,290.2433175834753 451.40625,290.2433175834753" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.574s;"></polygon><polygon points="435.46875,290.2433175834753 427.5,304.0455974562898 443.4375,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.546s;"></polygon><polygon points="451.40625,290.2433175834753 443.4375,304.0455974562898 459.375,304.0455974562898" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.609s;"></polygon><polygon points="395.625,304.0455974562898 387.65625,317.8478773291043 403.59375,317.8478773291043" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.402s;"></polygon><polygon points="387.65625,317.8478773291043 379.6875,331.6501572019188 395.625,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.394s;"></polygon><polygon points="403.59375,317.8478773291043 395.625,331.6501572019188 411.5625,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.451s;"></polygon><polygon points="379.6875,331.6501572019188 371.71875,345.45243707473327 387.65625,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.396s;"></polygon><polygon points="371.71875,345.45243707473327 363.75,359.25471694754776 379.6875,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.408s;"></polygon><polygon points="387.65625,345.45243707473327 379.6875,359.25471694754776 395.625,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.455s;"></polygon><polygon points="411.5625,331.6501572019188 403.59375,345.45243707473327 419.53125,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.504s;"></polygon><polygon points="403.59375,345.45243707473327 395.625,359.25471694754776 411.5625,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.505s;"></polygon><polygon points="419.53125,345.45243707473327 411.5625,359.25471694754776 427.5,359.25471694754776" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.559s;"></polygon><polygon points="459.375,304.0455974562898 451.40625,317.8478773291043 467.34375,317.8478773291043" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.649s;"></polygon><polygon points="451.40625,317.8478773291043 443.4375,331.6501572019188 459.375,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.632s;"></polygon><polygon points="467.34375,317.8478773291043 459.375,331.6501572019188 475.3125,331.6501572019188" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.693s;"></polygon><polygon points="443.4375,331.6501572019188 435.46875,345.45243707473327 451.40625,345.45243707473327" class="triangulo-fractal" fill="#4ade80" style="animation-delay: 0.62s;"></polygon><polygon points="435.46875,345.45243707473327 427.5,359.25471694754776 443.4375,359.25471694754776" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.614s;"></polygon><polygon points="451.40625,345.45243707473327 443.4375,359.25471694754776 459.375,359.25471694754776" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.671s;"></polygon><polygon points="475.3125,331.6501572019188 467.34375,345.45243707473327 483.28125,345.45243707473327" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.739s;"></polygon><polygon points="467.34375,345.45243707473327 459.375,359.25471694754776 475.3125,359.25471694754776" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.729s;"></polygon><polygon points="483.28125,345.45243707473327 475.3125,359.25471694754776 491.25,359.25471694754776" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.788s;"></polygon><polygon points="363.75,359.25471694754776 355.78125,373.05699682036226 371.71875,373.05699682036226" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.429s;"></polygon><polygon points="355.78125,373.05699682036226 347.8125,386.85927669317675 363.75,386.85927669317675" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.458s;"></polygon><polygon points="371.71875,373.05699682036226 363.75,386.85927669317675 379.6875,386.85927669317675" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.492s;"></polygon><polygon points="347.8125,386.85927669317675 339.84375,400.66155656599125 355.78125,400.66155656599125" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.494s;"></polygon><polygon points="339.84375,400.66155656599125 331.875,414.46383643880574 347.8125,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.535s;"></polygon><polygon points="355.78125,400.66155656599125 347.8125,414.46383643880574 363.75,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.557s;"></polygon><polygon points="379.6875,386.85927669317675 371.71875,400.66155656599125 387.65625,400.66155656599125" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.556s;"></polygon><polygon points="371.71875,400.66155656599125 363.75,414.46383643880574 379.6875,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.585s;"></polygon><polygon points="387.65625,400.66155656599125 379.6875,414.46383643880574 395.625,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.619s;"></polygon><polygon points="331.875,414.46383643880574 323.90625,428.26611631162024 339.84375,428.26611631162024" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.58s;"></polygon><polygon points="323.90625,428.26611631162024 315.9375,442.06839618443473 331.875,442.06839618443473" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.628s;"></polygon><polygon points="339.84375,428.26611631162024 331.875,442.06839618443473 347.8125,442.06839618443473" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.641s;"></polygon><polygon points="315.9375,442.06839618443473 307.96875,455.8706760572492 323.90625,455.8706760572492" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.679s;"></polygon><polygon points="307.96875,455.8706760572492 300,469.6729559300637 315.9375,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.732s;"></polygon><polygon points="323.90625,455.8706760572492 315.9375,469.6729559300637 331.875,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.737s;"></polygon><polygon points="347.8125,442.06839618443473 339.84375,455.8706760572492 355.78125,455.8706760572492" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.702s;"></polygon><polygon points="339.84375,455.8706760572492 331.875,469.6729559300637 347.8125,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.748s;"></polygon><polygon points="355.78125,455.8706760572492 347.8125,469.6729559300637 363.75,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.764s;"></polygon><polygon points="395.625,414.46383643880574 387.65625,428.26611631162024 403.59375,428.26611631162024" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.683s;"></polygon><polygon points="387.65625,428.26611631162024 379.6875,442.06839618443473 395.625,442.06839618443473" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.713s;"></polygon><polygon points="403.59375,428.26611631162024 395.625,442.06839618443473 411.5625,442.06839618443473" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.746s;"></polygon><polygon points="379.6875,442.06839618443473 371.71875,455.8706760572492 387.65625,455.8706760572492" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.747s;"></polygon><polygon points="371.71875,455.8706760572492 363.75,469.6729559300637 379.6875,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.785s;"></polygon><polygon points="387.65625,455.8706760572492 379.6875,469.6729559300637 395.625,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.811s;"></polygon><polygon points="411.5625,442.06839618443473 403.59375,455.8706760572492 419.53125,455.8706760572492" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.81s;"></polygon><polygon points="403.59375,455.8706760572492 395.625,469.6729559300637 411.5625,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.84s;"></polygon><polygon points="419.53125,455.8706760572492 411.5625,469.6729559300637 427.5,469.6729559300637" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.874s;"></polygon><polygon points="491.25,359.25471694754776 483.28125,373.05699682036226 499.21875,373.05699682036226" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.839s;"></polygon><polygon points="483.28125,373.05699682036226 475.3125,386.85927669317675 491.25,386.85927669317675" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.835s;"></polygon><polygon points="499.21875,373.05699682036226 491.25,386.85927669317675 507.1875,386.85927669317675" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.892s;"></polygon><polygon points="475.3125,386.85927669317675 467.34375,400.66155656599125 483.28125,400.66155656599125" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.836s;"></polygon><polygon points="467.34375,400.66155656599125 459.375,414.46383643880574 475.3125,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.842s;"></polygon><polygon points="483.28125,400.66155656599125 475.3125,414.46383643880574 491.25,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.893s;"></polygon><polygon points="507.1875,386.85927669317675 499.21875,400.66155656599125 515.15625,400.66155656599125" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.945s;"></polygon><polygon points="499.21875,400.66155656599125 491.25,414.46383643880574 507.1875,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 0.946s;"></polygon><polygon points="515.15625,400.66155656599125 507.1875,414.46383643880574 523.125,414.46383643880574" class="triangulo-fractal" fill="#facc15" style="animation-delay: 1.001s;"></polygon><polygon points="459.375,414.46383643880574 451.40625,428.26611631162024 467.34375,428.26611631162024" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.852s;"></polygon><polygon points="451.40625,428.26611631162024 443.4375,442.06839618443473 459.375,442.06839618443473" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.867s;"></polygon><polygon points="467.34375,428.26611631162024 459.375,442.06839618443473 475.3125,442.06839618443473" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.913s;"></polygon><polygon points="443.4375,442.06839618443473 435.46875,455.8706760572492 451.40625,455.8706760572492" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.887s;"></polygon><polygon points="435.46875,455.8706760572492 427.5,469.6729559300637 443.4375,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.91s;"></polygon><polygon points="451.40625,455.8706760572492 443.4375,469.6729559300637 459.375,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.949s;"></polygon><polygon points="475.3125,442.06839618443473 467.34375,455.8706760572492 483.28125,455.8706760572492" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.974s;"></polygon><polygon points="467.34375,455.8706760572492 459.375,469.6729559300637 475.3125,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 0.991s;"></polygon><polygon points="483.28125,455.8706760572492 475.3125,469.6729559300637 491.25,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.035s;"></polygon><polygon points="523.125,414.46383643880574 515.15625,428.26611631162024 531.09375,428.26611631162024" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.057s;"></polygon><polygon points="515.15625,428.26611631162024 507.1875,442.06839618443473 523.125,442.06839618443473" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.061s;"></polygon><polygon points="531.09375,428.26611631162024 523.125,442.06839618443473 539.0625,442.06839618443473" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.113s;"></polygon><polygon points="507.1875,442.06839618443473 499.21875,455.8706760572492 515.15625,455.8706760572492" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.069s;"></polygon><polygon points="499.21875,455.8706760572492 491.25,469.6729559300637 507.1875,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.081s;"></polygon><polygon points="515.15625,455.8706760572492 507.1875,469.6729559300637 523.125,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.129s;"></polygon><polygon points="539.0625,442.06839618443473 531.09375,455.8706760572492 547.03125,455.8706760572492" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.171s;"></polygon><polygon points="531.09375,455.8706760572492 523.125,469.6729559300637 539.0625,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.179s;"></polygon><polygon points="547.03125,455.8706760572492 539.0625,469.6729559300637 555,469.6729559300637" class="triangulo-fractal" fill="#38bdf8" style="animation-delay: 1.229s;"></polygon></svg>
+
+        <!-- ===================================================================== -->
+        <!-- VÉRTICE INFERIOR ESQUERDO: GRÁFICO DA PÁGINA 5 (PIZZA NÍVEL ESCOLAR)    -->
+        <!-- ===================================================================== -->
+        <div class="vertex-card vertex-bottom-left" onclick="zoomChart('svg-p5', 'Figura 2 (Pág. 5): Distribuição na E.E. Cel. Rafael de Siqueira (N = 41)')">
+            <div class="vertex-header">
+                <h3>Vértice Esq.: Nível Micro (Escola)</h3>
+                <span>Gráfico Pág. 5</span>
+            </div>
+            <div class="vertex-sub">Distribuição em tempo real dos 41 estudantes avaliados</div>
+
+            <svg id="svg-p5" viewBox="0 0 350 175" xmlns="http://www.w3.org/2000/svg">
+                <!-- Setores Dinâmicos da Pizza (Centro: 95, 88 | Raio: 72) -->
+                <path id="pie-d" fill="#f87171" stroke="#0f172a" stroke-width="2" d="M 95 88 L 126.9 23.5 A 72 72 0 0 0 95.0 16.0 Z"></path>
+                <path id="pie-i" fill="#facc15" stroke="#0f172a" stroke-width="2" d="M 95 88 L 166.9 85.2 A 72 72 0 0 0 126.9 23.5 Z"></path>
+                <path id="pie-a" fill="#4ade80" stroke="#0f172a" stroke-width="2" d="M 95 88 L 95.0 16.0 A 72 72 0 1 0 166.9 85.2 Z"></path>
+
+                <!-- Rótulos percentuais dinâmicos -->
+                <text id="pie-lbl-d" x="104.51516253179503" y="51.33847909886395" text-anchor="middle" fill="#060a13" font-weight="bold" font-size="11">7%</text>
+                <text id="pie-lbl-i" x="130.05190019527024" y="69.300619111949" text-anchor="middle" fill="#060a13" font-weight="bold" font-size="11">17%</text>
+                <text id="pie-lbl-a" x="64.0451731646343" y="124.1640839383391" text-anchor="middle" fill="#060a13" font-weight="bold" font-size="10">76%</text>
+
+                <!-- Legenda Lateral -->
+                <g transform="translate(185, 34)">
+                    <rect x="0" y="0" width="11" height="11" rx="2.5" fill="#f87171"></rect>
+                    <text id="leg-d" x="16" y="10" fill="#f8fafc" font-size="10.5" font-weight="bold">Defasagem: 7% (3)</text>
+                    <text x="16" y="22" fill="#94a3b8" font-size="8.5">Até 30 pontos</text>
+
+                    <rect x="0" y="42" width="11" height="11" rx="2.5" fill="#facc15"></rect>
+                    <text id="leg-i" x="16" y="52" fill="#f8fafc" font-size="10.5" font-weight="bold">Intermediário: 17% (7)</text>
+                    <text x="16" y="64" fill="#94a3b8" font-size="8.5">31 a 70 pts (Bolsão)</text>
+
+                    <rect x="0" y="84" width="11" height="11" rx="2.5" fill="#4ade80"></rect>
+                    <text id="leg-a" x="16" y="94" fill="#f8fafc" font-size="10.5" font-weight="bold">Adequado: 76% (31)</text>
+                    <text x="16" y="106" fill="#94a3b8" font-size="8.5">≥ 71 pts (Meta: ≥ 50%)</text>
+                </g>
+            </svg>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- VÉRTICE INFERIOR DIREITO: GRÁFICO DA PÁGINA 6 (BARRAS EFEITO FUNIL)   -->
+        <!-- ===================================================================== -->
+        <div class="vertex-card vertex-bottom-right" onclick="zoomChart('svg-p6', 'Figura 3 (Pág. 6): Confronto em Três Níveis — Efeito Funil (CAEd 2026)')">
+            <div class="vertex-header">
+                <h3>Vértice Dir.: Efeito Funil (3 Níveis)</h3>
+                <span>Gráfico Pág. 6</span>
+            </div>
+            <div class="vertex-sub">Estadual (MT) vs. Municipal (Chapada) vs. Escolar (Sua Gestão)</div>
+
+            <svg id="svg-p6" viewBox="0 0 375 175" xmlns="http://www.w3.org/2000/svg">
+                <!-- Eixos -->
+                <line x1="34" y1="15" x2="34" y2="140" stroke="#475569" stroke-width="1.2"></line>
+                <line x1="34" y1="140" x2="362" y2="140" stroke="#475569" stroke-width="1.2"></line>
+                <line x1="34" y1="100" x2="362" y2="100" stroke="#1e293b" stroke-dasharray="3 3"></line>
+                <line x1="34" y1="60" x2="362" y2="60" stroke="#1e293b" stroke-dasharray="3 3"></line>
+                <line x1="34" y1="20" x2="362" y2="20" stroke="#1e293b" stroke-dasharray="3 3"></line>
+
+                <text x="29" y="143" text-anchor="end" fill="#94a3b8" font-size="8.5">0%</text>
+                <text x="29" y="103" text-anchor="end" fill="#94a3b8" font-size="8.5">33%</text>
+                <text x="29" y="63" text-anchor="end" fill="#94a3b8" font-size="8.5">66%</text>
+                <text x="29" y="23" text-anchor="end" fill="#94a3b8" font-size="8.5">100%</text>
+
+                <!-- Escala: 100% = 120px (y=20 até y=140) -->
+                <!-- GRUPO 1: DEFASAGEM (Estadual 63%, Municipal 78%, Escolar dinâmico) -->
+                <g transform="translate(50, 0)">
+                    <rect x="0" y="64.4" width="21" height="75.6" fill="#60a5fa" rx="2"></rect>
+                    <text x="10.5" y="60" text-anchor="middle" fill="#93c5fd" font-size="8" font-weight="bold">63</text>
+
+                    <rect x="24" y="46.4" width="21" height="93.6" fill="#f87171" rx="2"></rect>
+                    <text x="34.5" y="42" text-anchor="middle" fill="#fca5a5" font-size="8" font-weight="bold">78</text>
+
+                    <rect id="bar-esc-d" class="bar-anim" x="48" y="131.6" width="21" height="8.4" fill="#fbbf24" rx="2"></rect>
+                    <text id="txt-esc-d" x="58.5" y="127.6" text-anchor="middle" fill="#fde68a" font-size="8" font-weight="bold">7</text>
+
+                    <text x="34.5" y="152" text-anchor="middle" fill="#cbd5e1" font-size="9">Defasagem</text>
+                </g>
+
+                <!-- GRUPO 2: INTERMEDIÁRIO (Estadual 17%, Municipal 13%, Escolar dinâmico) -->
+                <g transform="translate(160, 0)">
+                    <rect x="0" y="119.6" width="21" height="20.4" fill="#60a5fa" rx="2"></rect>
+                    <text x="10.5" y="115" text-anchor="middle" fill="#93c5fd" font-size="8" font-weight="bold">17</text>
+
+                    <rect x="24" y="124.4" width="21" height="15.6" fill="#f87171" rx="2"></rect>
+                    <text x="34.5" y="120" text-anchor="middle" fill="#fca5a5" font-size="8" font-weight="bold">13</text>
+
+                    <rect id="bar-esc-i" class="bar-anim" x="48" y="119.6" width="21" height="20.4" fill="#fbbf24" rx="2"></rect>
+                    <text id="txt-esc-i" x="58.5" y="115.6" text-anchor="middle" fill="#fde68a" font-size="8" font-weight="bold">17</text>
+
+                    <text x="34.5" y="152" text-anchor="middle" fill="#cbd5e1" font-size="9">Intermediário</text>
+                </g>
+
+                <!-- GRUPO 3: ADEQUADO (Estadual 19%, Municipal 10%, Escolar dinâmico) -->
+                <g transform="translate(270, 0)">
+                    <rect x="0" y="117.2" width="21" height="22.8" fill="#60a5fa" rx="2"></rect>
+                    <text x="10.5" y="113" text-anchor="middle" fill="#93c5fd" font-size="8" font-weight="bold">19</text>
+
+                    <rect x="24" y="128" width="21" height="12" fill="#f87171" rx="2"></rect>
+                    <text x="34.5" y="124" text-anchor="middle" fill="#fca5a5" font-size="8" font-weight="bold">10</text>
+
+                    <rect id="bar-esc-a" class="bar-anim" x="48" y="48.8" width="21" height="91.2" fill="#fbbf24" rx="2"></rect>
+                    <text id="txt-esc-a" x="58.5" y="44.8" text-anchor="middle" fill="#fde68a" font-size="8" font-weight="bold">76</text>
+
+                    <text x="34.5" y="152" text-anchor="middle" fill="#cbd5e1" font-size="9">Adequado</text>
+                </g>
+
+                <!-- Legenda -->
+                <g transform="translate(65, 168)">
+                    <rect x="0" y="-7" width="8" height="8" fill="#60a5fa" rx="1.5"></rect>
+                    <text x="11" y="0" fill="#cbd5e1" font-size="8.5">Macro (Estadual)</text>
+
+                    <rect x="100" y="-7" width="8" height="8" fill="#f87171" rx="1.5"></rect>
+                    <text x="111" y="0" fill="#cbd5e1" font-size="8.5">Meso (Municipal)</text>
+
+                    <rect x="200" y="-7" width="8" height="8" fill="#fbbf24" rx="1.5"></rect>
+                    <text x="211" y="0" fill="#cbd5e1" font-size="8.5">Micro (Sua Escola)</text>
+                </g>
+            </svg>
+        </div>
+
+    </div>
+
+    <!-- Rodapé Interativo: Decisões Pedagógicas do Jogo -->
+    <div class="game-footer">
+        <div class="narrative-bar">
+            <span id="log-text"><strong>Ciclo 6/6:</strong> Transposição Didática baseada nos dados do CAEd reduziu a regressão (γ) e equilibrou os fluxos. <em>(Fluxo: +2 D→I | +5 I→A | -0 I→D)</em></span>
+            <button class="btn-primary" style="padding: 5px 12px; font-size: 0.78rem;" onclick="resetGame()">↻ Reiniciar Jogo</button>
+        </div>
+
+        <div class="actions-row">
+            <button class="action-btn" onclick="playTurn('oficinas')">
+                <div>
+                    <strong>🎯 Oficinas de Nivelamento</strong>
+                    <small>Foca no bolsão intermediário (31–70 pts) usando os descritores críticos do CAEd.</small>
+                </div>
+                <span class="action-tag">+14% em β | -4% em γ</span>
+            </button>
+
+            <button class="action-btn" onclick="playTurn('recuperacao')">
+                <div>
+                    <strong>📚 Recuperação Pedagógica</strong>
+                    <small>Reforço intensivo das habilidades básicas para retirar alunos da defasagem (≤ 30 pts).</small>
+                </div>
+                <span class="action-tag">+15% em α | -2% em γ</span>
+            </button>
+
+            <button class="action-btn" onclick="playTurn('transposicao')">
+                <div>
+                    <strong>🧭 Transposição Didática</strong>
+                    <small>Integra os relatórios do CAEd à rotina da sala de aula, estancando a regressão.</small>
+                </div>
+                <span class="action-tag">+8% α | +8% β | -6% γ</span>
+            </button>
+
+            <button class="action-btn" onclick="playTurn('inercia')">
+                <div>
+                    <strong>⏸️ Rotina Sem Diagnóstico</strong>
+                    <small>Mantém aulas tradicionais sem intervenção direcionada pelos dados do CAEd.</small>
+                </div>
+                <span class="action-tag">α, β estáveis | +4% em γ</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Zoom / Resultado Final -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal()" style="display: none;">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <h2 id="modal-title" style="color: rgb(74, 222, 128);">🏆 Vitória: Proficiência Consolidada!</h2>
+            <div id="modal-body"><p>Parabéns! Você elevou o aprendizado <strong>Adequado de 12% para 76%</strong> (31 de 41 alunos) e reduziu a defasagem para 7%, comprovando na prática o impacto das oficinas direcionadas e do Modelo DIA.</p></div>
+            <button class="btn-primary" id="modal-btn" onclick="closeModal()">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_ALUNOS = 41;
+        const MAX_CICLOS = 6;
+        const svgNS = "http://www.w3.org/2000/svg";
+
+        // Estado inicial real da Tabela 1 do artigo (E.E. Coronel Rafael de Siqueira)
+        let gameState = {
+            cycle: 0,
+            d: 25, // 61%
+            i: 11, // 27%
+            a: 5,  // 12%
+            alpha: 0.15,
+            beta: 0.15,
+            gamma: 0.15
+        };
+
+        // 1. GERAR TRIÂNGULO DE SIERPINSKI CENTRAL EM SVG
+        const sierpinskiSvg = document.getElementById('sierpinski-svg');
+        const fractalTriangles = [];
+
+        function buildSierpinski(x, y, size, depth) {
+            if (depth === 0) {
+                const h = size * (Math.sqrt(3) / 2);
+                const p1 = `${x},${y}`;
+                const p2 = `${x - size / 2},${y + h}`;
+                const p3 = `${x + size / 2},${y + h}`;
+
+                const poly = document.createElementNS(svgNS, "polygon");
+                poly.setAttribute("points", `${p1} ${p2} ${p3}`);
+                poly.setAttribute("class", "triangulo-fractal");
+
+                const dist = Math.hypot(x - 300, (y + h / 2) - 280);
+                poly.style.animationDelay = `${(dist * 0.004).toFixed(3)}s`;
+
+                sierpinskiSvg.appendChild(poly);
+                fractalTriangles.push(poly);
+            } else {
+                const half = size / 2;
+                const halfH = half * (Math.sqrt(3) / 2);
+                buildSierpinski(x, y, half, depth - 1);
+                buildSierpinski(x - half / 2, y + halfH, half, depth - 1);
+                buildSierpinski(x + half / 2, y + halfH, half, depth - 1);
+            }
+        }
+
+        buildSierpinski(300, 28, 510, 5); // 243 triângulos
+
+        // Colore proporcionalmente os triângulos de Sierpinski conforme D, I e A
+        function updateSierpinskiColors() {
+            const total = fractalTriangles.length;
+            const countA = Math.round((gameState.a / TOTAL_ALUNOS) * total);
+            const countI = Math.round((gameState.i / TOTAL_ALUNOS) * total);
+
+            fractalTriangles.forEach((tri, idx) => {
+                if (idx < countA) {
+                    tri.setAttribute("fill", "#4ade80"); // Adequado
+                } else if (idx < countA + countI) {
+                    tri.setAttribute("fill", "#facc15"); // Intermediário
+                } else {
+                    tri.setAttribute("fill", "#38bdf8"); // Base / Defasagem
+                }
+            });
+        }
+
+        // 2. ATUALIZAR GRÁFICO DA PÁGINA 4 (CURVAS DE EVOLUÇÃO MODELO DIA)
+        function updateChartP4() {
+            let d = (gameState.d / TOTAL_ALUNOS) * 100;
+            let i = (gameState.i / TOTAL_ALUNOS) * 100;
+            let a = (gameState.a / TOTAL_ALUNOS) * 100;
+
+            const steps = 20;
+            const startX = 36, endX = 342, baseY = 142, scaleY = 1.26;
+
+            let pD = `M ${startX} ${(baseY - d * scaleY).toFixed(1)}`;
+            let pI = `M ${startX} ${(baseY - i * scaleY).toFixed(1)}`;
+            let pA = `M ${startX} ${(baseY - a * scaleY).toFixed(1)}`;
+
+            for (let t = 1; t <= steps; t++) {
+                const nextD = d - gameState.alpha * d + gameState.gamma * i;
+                const nextI = i + gameState.alpha * d - gameState.beta * i - gameState.gamma * i;
+                const nextA = a + gameState.beta * i;
+
+                d = nextD; i = nextI; a = nextA;
+                const x = startX + (t / steps) * (endX - startX);
+                pD += ` L ${x.toFixed(1)} ${(baseY - d * scaleY).toFixed(1)}`;
+                pI += ` L ${x.toFixed(1)} ${(baseY - i * scaleY).toFixed(1)}`;
+                pA += ` L ${x.toFixed(1)} ${(baseY - a * scaleY).toFixed(1)}`;
+            }
+
+            const cD = document.getElementById('curve-d');
+            const cI = document.getElementById('curve-i');
+            const cA = document.getElementById('curve-a');
+
+            cD.setAttribute('d', pD);
+            cI.setAttribute('d', pI);
+            cA.setAttribute('d', pA);
+
+            // Reativa animação de traçado
+            [cD, cI, cA].forEach(el => {
+                el.style.animation = 'none';
+                el.offsetHeight;
+                el.style.animation = '';
+            });
+
+            // Move linha marcadora do ciclo atual
+            const markerX = startX + (gameState.cycle / steps) * (endX - startX);
+            const marker = document.getElementById('cycle-marker');
+            marker.setAttribute('x1', markerX);
+            marker.setAttribute('x2', markerX);
+        }
+
+        // 3. ATUALIZAR GRÁFICO DA PÁGINA 5 (GRÁFICO DE PIZZA DINÂMICO)
+        function polarToCartesian(cx, cy, r, angleDeg) {
+            const rad = (angleDeg - 90) * Math.PI / 180.0;
+            return {
+                x: cx + r * Math.cos(rad),
+                y: cy + r * Math.sin(rad)
+            };
+        }
+
+        function describeSlice(cx, cy, r, startAngle, endAngle) {
+            if (endAngle - startAngle >= 359.9) endAngle = 359.9;
+            if (endAngle - startAngle <= 0.1) return "";
+            const start = polarToCartesian(cx, cy, r, endAngle);
+            const end = polarToCartesian(cx, cy, r, startAngle);
+            const largeArc = endAngle - startAngle <= 180 ? "0" : "1";
+            return `M ${cx} ${cy} L ${start.x.toFixed(1)} ${start.y.toFixed(1)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(1)} ${end.y.toFixed(1)} Z`;
+        }
+
+        function updateChartP5() {
+            const pctD = Math.round((gameState.d / TOTAL_ALUNOS) * 100);
+            const pctI = Math.round((gameState.i / TOTAL_ALUNOS) * 100);
+            const pctA = Math.max(0, 100 - pctD - pctI);
+
+            const degD = (gameState.d / TOTAL_ALUNOS) * 360;
+            const degI = (gameState.i / TOTAL_ALUNOS) * 360;
+
+            const cx = 95, cy = 88, r = 72;
+            document.getElementById('pie-d').setAttribute('d', describeSlice(cx, cy, r, 0, degD));
+            document.getElementById('pie-i').setAttribute('d', describeSlice(cx, cy, r, degD, degD + degI));
+            document.getElementById('pie-a').setAttribute('d', describeSlice(cx, cy, r, degD + degI, 360));
+
+            // Posiciona textos dentro dos setores
+            const posD = polarToCartesian(cx, cy, r * 0.58, degD / 2);
+            const posI = polarToCartesian(cx, cy, r * 0.58, degD + degI / 2);
+            const posA = polarToCartesian(cx, cy, r * 0.62, degD + degI + (360 - degD - degI) / 2);
+
+            const lblD = document.getElementById('pie-lbl-d');
+            lblD.setAttribute('x', posD.x); lblD.setAttribute('y', posD.y + 4);
+            lblD.textContent = pctD > 6 ? `${pctD}%` : '';
+
+            const lblI = document.getElementById('pie-lbl-i');
+            lblI.setAttribute('x', posI.x); lblI.setAttribute('y', posI.y + 4);
+            lblI.textContent = pctI > 6 ? `${pctI}%` : '';
+
+            const lblA = document.getElementById('pie-lbl-a');
+            lblA.setAttribute('x', posA.x); lblA.setAttribute('y', posA.y + 4);
+            lblA.textContent = pctA > 6 ? `${pctA}%` : '';
+
+            document.getElementById('leg-d').textContent = `Defasagem: ${pctD}% (${gameState.d})`;
+            document.getElementById('leg-i').textContent = `Intermediário: ${pctI}% (${gameState.i})`;
+            document.getElementById('leg-a').textContent = `Adequado: ${pctA}% (${gameState.a})`;
+        }
+
+        // 4. ATUALIZAR GRÁFICO DA PÁGINA 6 (BARRAS DO EFEITO FUNIL)
+        function updateChartP6() {
+            const pctD = Math.round((gameState.d / TOTAL_ALUNOS) * 100);
+            const pctI = Math.round((gameState.i / TOTAL_ALUNOS) * 100);
+            const pctA = Math.max(0, 100 - pctD - pctI);
+
+            const baseY = 140;
+            const scale = 1.2; // 100% = 120px
+
+            const setBar = (barId, txtId, pct) => {
+                const h = Math.max(2, pct * scale);
+                const y = baseY - h;
+                document.getElementById(barId).setAttribute('y', y.toFixed(1));
+                document.getElementById(barId).setAttribute('height', h.toFixed(1));
+                const txt = document.getElementById(txtId);
+                txt.setAttribute('y', (y - 4).toFixed(1));
+                txt.textContent = pct;
+            };
+
+            setBar('bar-esc-d', 'txt-esc-d', pctD);
+            setBar('bar-esc-i', 'txt-esc-i', pctI);
+            setBar('bar-esc-a', 'txt-esc-a', pctA);
+        }
+
+        // 5. EXECUTAR RODADA DO JOGO (EQUAÇÕES DE DIFERENÇAS DO MODELO DIA)
+        function playTurn(action) {
+            if (gameState.cycle >= MAX_CICLOS) return;
+
+            let feedback = "";
+            if (action === 'oficinas') {
+                gameState.beta = Math.min(0.65, gameState.beta + 0.14);
+                gameState.gamma = Math.max(0.02, gameState.gamma - 0.04);
+                feedback = "Oficinas de Nivelamento aplicadas! O bolsão intermediário acelerou a migração (β) para o Adequado.";
+            } else if (action === 'recuperacao') {
+                gameState.alpha = Math.min(0.65, gameState.alpha + 0.15);
+                gameState.gamma = Math.max(0.02, gameState.gamma - 0.02);
+                feedback = "Recuperação Pedagógica ativada! Alunos superaram barreiras elementares (α) rumo ao Intermediário.";
+            } else if (action === 'transposicao') {
+                gameState.alpha = Math.min(0.65, gameState.alpha + 0.08);
+                gameState.beta = Math.min(0.65, gameState.beta + 0.08);
+                gameState.gamma = Math.max(0.01, gameState.gamma - 0.06);
+                feedback = "Transposição Didática baseada nos dados do CAEd reduziu a regressão (γ) e equilibrou os fluxos.";
+            } else {
+                gameState.gamma = Math.min(0.45, gameState.gamma + 0.04);
+                feedback = "Sem intervenção focalizada, a taxa de regressão (γ) subiu e parte da turma recuou.";
+            }
+
+            // Equações (2), (3) e (4) do artigo conservando N = 41
+            const dToI = Math.round(gameState.alpha * gameState.d);
+            const iToA = Math.round(gameState.beta * gameState.i);
+            const iToD = Math.min(gameState.i - iToA, Math.round(gameState.gamma * gameState.i));
+
+            gameState.d = Math.max(0, gameState.d - dToI + iToD);
+            gameState.i = Math.max(0, gameState.i + dToI - iToA - iToD);
+            gameState.a = TOTAL_ALUNOS - gameState.d - gameState.i;
+            gameState.cycle++;
+
+            document.getElementById('log-text').innerHTML =
+                `<strong>Ciclo ${gameState.cycle}/6:</strong> ${feedback} <em>(Fluxo: +${dToI} D→I | +${iToA} I→A | -${iToD} I→D)</em>`;
+
+            refreshAll();
+
+            if (gameState.cycle === MAX_CICLOS) {
+                setTimeout(showGameOver, 850);
+            }
+        }
+
+        function refreshAll() {
+            document.getElementById('hud-cycle').textContent = `${gameState.cycle} / ${MAX_CICLOS}`;
+            document.getElementById('hud-params').textContent =
+                `α:${Math.round(gameState.alpha * 100)}% β:${Math.round(gameState.beta * 100)}% γ:${Math.round(gameState.gamma * 100)}%`;
+            document.getElementById('hud-counts').textContent =
+                `${gameState.d} / ${gameState.i} / ${gameState.a}`;
+
+            updateSierpinskiColors();
+            updateChartP4();
+            updateChartP5();
+            updateChartP6();
+        }
+
+        function showGameOver() {
+            const pctA = Math.round((gameState.a / TOTAL_ALUNOS) * 100);
+            const pctD = Math.round((gameState.d / TOTAL_ALUNOS) * 100);
+            const title = document.getElementById('modal-title');
+            const body = document.getElementById('modal-body');
+
+            if (pctA >= 50) {
+                title.textContent = "🏆 Vitória: Proficiência Consolidada!";
+                title.style.color = "#4ade80";
+                body.innerHTML = `<p>Parabéns! Você elevou o aprendizado <strong>Adequado de 12% para ${pctA}%</strong> (${gameState.a} de 41 alunos) e reduziu a defasagem para ${pctD}%, comprovando na prática o impacto das oficinas direcionadas e do Modelo DIA.</p>`;
+            } else if (pctA > 19) {
+                title.textContent = "📈 Bom Avanço (Acima da Média Estadual)!";
+                title.style.color = "#facc15";
+                body.innerHTML = `<p>Você superou a rede estadual de Mato Grosso (19%), alcançando <strong>${pctA}% no nível Adequado</strong>. Tente combinar mais a Recuperação Pedagógica (α) com Oficinas de Nivelamento (β) para atingir a meta de 50%.</p>`;
+            } else {
+                title.textContent = "⚠️ Defasagem Persistente";
+                title.style.color = "#f87171";
+                body.innerHTML = `<p>Ao fim de 6 ciclos, apenas <strong>${pctA}%</strong> atingiram o nível Adequado (${pctD}% em defasagem). Sem transposição didática baseada nos descritores do CAEd, o sistema permanece estagnado.</p>`;
+            }
+
+            const btn = document.getElementById('modal-btn');
+            btn.textContent = "Jogar Novamente";
+            btn.onclick = () => { closeModal(); resetGame(); };
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        function zoomChart(svgId, titleText) {
+            const orig = document.getElementById(svgId);
+            const clone = orig.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.style.width = "100%";
+            clone.style.maxHeight = "360px";
+
+            document.getElementById('modal-title').textContent = titleText;
+            document.getElementById('modal-title').style.color = "#38bdf8";
+            const body = document.getElementById('modal-body');
+            body.innerHTML = "";
+            body.appendChild(clone);
+
+            const btn = document.getElementById('modal-btn');
+            btn.textContent = "Voltar ao Jogo";
+            btn.onclick = closeModal;
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        function resetGame() {
+            gameState = { cycle: 0, d: 25, i: 11, a: 5, alpha: 0.15, beta: 0.15, gamma: 0.15 };
+            document.getElementById('log-text').innerHTML =
+                `<strong>Novo Jogo Iniciado:</strong> 25 alunos em Defasagem (61%), 11 no Intermediário (27%) e 5 no Adequado (12%). Escolha uma estratégia!`;
+            refreshAll();
+        }
+
+        refreshAll();
+    </script>
+
+</body></html>
